@@ -864,6 +864,35 @@ document.querySelector('.toggle_list').addEventListener('click', (event) => {
     const content = parentItem.querySelector('.bottom_cnt');
     toggleSlideItem(button, content);
 });
+
+//주요 개인정보 처리 표시(라벨링) 클릭 시 해당 조항으로 스크롤 이동
+(function () {
+    const markToArticle = [0, 1, 4, 3, 2, 5];
+
+    const markItems = document.querySelectorAll('.policy_mark .item');
+    const articles = document.querySelectorAll('.policy_list > li');
+
+    markItems.forEach((markItem, idx) => {
+        const articleIndex = markToArticle[idx];
+        const target = articles[articleIndex];
+        if (target === undefined) return;
+
+        markItem.style.cursor = 'pointer';
+        markItem.addEventListener('click', () => {
+            // 닫혀 있으면 펼치기
+            const button = target.querySelector('.top_cnt');
+            const content = target.querySelector('.bottom_cnt');
+            if (button && content && !target.classList.contains('active')) {
+                toggleSlideItem(button, content);
+            }
+
+            const header = document.querySelector('#header') || document.querySelector('header');
+            const headerOffset = header ? header.offsetHeight : 0;
+            const top = target.getBoundingClientRect().top + window.pageYOffset;
+            window.scrollTo({ top: top, behavior: 'smooth' });
+        });
+    });
+})();
 </script>
 
 </body>
