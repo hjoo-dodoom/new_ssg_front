@@ -736,6 +736,7 @@ background-position: left -0.2rem center;background-repeat: no-repeat;background
 .login_info{margin-top:2.7rem;padding-top:2.7rem;border-top:1px solid #E2E2E2;}
 .login_info .title{color:#000;font-size:1.7rem;font-weight:600;}
 .login_info .content{margin-top:1.2rem;color:#000;font-size:1.5rem;word-break: keep-all;}
+.login_info .links{margin-top:1.2rem;color:#F22C2D;font-size:1.6rem;word-break: keep-all;}
 
 @media screen and (max-width: 1024px) {
     #content.login_content{max-width:72rem;}
@@ -765,6 +766,7 @@ background-position: left -0.2rem center;background-repeat: no-repeat;background
     .login_info{margin-top:3.6rem;padding-top:3rem;}
     .login_info .title{font-size:1.6rem;}
     .login_info .content{font-size:1.4rem;}
+    .login_info .links{font-size:1.4rem;}
 }
 
 #layout.join_layout{}
