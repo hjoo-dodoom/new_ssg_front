@@ -1162,7 +1162,8 @@ function applyChoicesToSelect(element) {
         });
         
         element.classList.add('choices-applied');
-        
+        element.choicesInstance = choices;
+
         var productOption = element.getAttribute('product-option');
         if (productOption) {
             choicesInstances[productOption] = choices;
@@ -1243,6 +1244,15 @@ function initializeDatepicker(element) {
     // dataset 대신 attribute 사용
     if (element.getAttribute('data-initialized') === 'true') return;
 
+    // 리스트 기간조회 시작일 (data-period-end : 종료일 selector)
+    var periodEndSelector = element.getAttribute('data-period-end');
+    var periodEndInput = periodEndSelector ? document.querySelector(periodEndSelector) : null;
+    if (periodEndInput && !element.value) {
+        var defaultStart = getDefaultPeriodStart();
+        element.value = formatListDate(defaultStart);
+        periodEndInput.value = formatListDate(getPcPeriodEnd(defaultStart));
+    }
+
     var originalValue = element.value;
     var yearRange;
     var yearAttr = element.getAttribute('data-year');
@@ -1274,6 +1284,10 @@ function initializeDatepicker(element) {
             var day = ('0' + date.getDate()).slice(-2);
             var formattedDate = year + '-' + month + '-' + day;
             element.value = formattedDate;
+            if (periodEndInput) {
+                periodEndInput.value = formatListDate(getPcPeriodEnd(date));
+                removePeriodActive(findPeriodParent(element, 'date_box').querySelectorAll('.date_control button'));
+            }
         },
         showMonthAfterYear: true,
         defaultDate: new Date(originalValue),
@@ -1284,7 +1298,13 @@ function initializeDatepicker(element) {
         pickerOptions.yearRange = yearRange;
     }
 
+    if (periodEndInput) {
+        pickerOptions.minDate = addPeriodMonths(getPeriodToday(), -60);
+        pickerOptions.maxDate = getPeriodToday();
+    }
+
     var picker = new Pikaday(pickerOptions);
+    element.pikaday = picker;
     element.value = originalValue;
     
     // dataset 대신 attribute 사용
@@ -1386,44 +1406,174 @@ document.addEventListener('DOMContentLoaded', function () {
     singleFileInput();
 });
 
-// 날짜 컨트롤 함수
-function dateControl(startSelector, endSelector, period) {
-    var buttons = document.querySelectorAll('.date_control button');
-    
-    // forEach 대신 Array.prototype.forEach.call 사용
-    Array.prototype.forEach.call(buttons, function(btn) {
-        btn.classList.remove('active');
-    });
+// 리스트 기간조회 (주문배송조회, 취소/교환/반품)
+function getPeriodToday() {
+    var today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return today;
+}
 
-    // event 객체를 window.event로 대체 (IE 호환)
-    var targetButton = window.event ? window.event.srcElement : event.target;
-    targetButton.classList.add('active');
+// 개월 수 더하기 (해당 월에 없는 날짜는 말일로 보정)
+function addPeriodMonths(date, months) {
+    var result = new Date(date.getFullYear(), date.getMonth() + months, 1);
+    var lastDay = new Date(result.getFullYear(), result.getMonth() + 1, 0).getDate();
+    result.setDate(Math.min(date.getDate(), lastDay));
+    return result;
+}
 
-    var endDate = new Date();
-    var startDate = new Date();
-    
+function formatListDate(date) {
+    return date.getFullYear() + '-' + ('0' + (date.getMonth() + 1)).slice(-2) + '-' + ('0' + date.getDate()).slice(-2);
+}
+
+// 빠른 탭 시작일 (오늘 포함 일 단위)
+function getQuickPeriodStart(period) {
+    var today = getPeriodToday();
+    var startDate = new Date(today.getTime());
     switch (period) {
         case '7d':
-            startDate.setDate(endDate.getDate() - 7);
+            startDate.setDate(today.getDate() - 6);
             break;
         case '1m':
-            startDate.setMonth(endDate.getMonth() - 1);
+            startDate = addPeriodMonths(today, -1);
+            startDate.setDate(startDate.getDate() + 1);
             break;
         case '3m':
-            startDate.setMonth(endDate.getMonth() - 3);
+            startDate = addPeriodMonths(today, -3);
+            startDate.setDate(startDate.getDate() + 1);
             break;
     }
-    
-    function formatDate(date) {
-        var year = date.getFullYear();
-        var month = ('0' + (date.getMonth() + 1)).slice(-2);
-        var day = ('0' + date.getDate()).slice(-2);
-        return year + '-' + month + '-' + day;
-    }
-    
-    document.querySelector(startSelector).value = formatDate(startDate);
-    document.querySelector(endSelector).value = formatDate(endDate);
+    return startDate;
 }
+
+// 기본값 시작일 (이번 달 기준 5개월 전 1일)
+function getDefaultPeriodStart() {
+    var today = getPeriodToday();
+    return new Date(today.getFullYear(), today.getMonth() - 5, 1);
+}
+
+// PC 종료일 (시작일 + 6개월 - 1일, 오늘 이후면 오늘)
+function getPcPeriodEnd(startDate) {
+    var today = getPeriodToday();
+    var endDate = addPeriodMonths(startDate, 6);
+    endDate.setDate(endDate.getDate() - 1);
+    return endDate > today ? today : endDate;
+}
+
+function setPcPeriodDate(startInput, endInput, startDate, endDate) {
+    if (startInput.pikaday) startInput.pikaday.setDate(startDate, true);
+    startInput.value = formatListDate(startDate);
+    endInput.value = formatListDate(endDate);
+}
+
+// 클래스명으로 부모 요소 찾기 (closest() 대체)
+function findPeriodParent(el, className) {
+    while (el && el.nodeType === 1) {
+        if (el.classList.contains(className)) return el;
+        el = el.parentNode;
+    }
+    return null;
+}
+
+function removePeriodActive(buttons) {
+    for (var i = 0; i < buttons.length; i++) {
+        buttons[i].classList.remove('active');
+    }
+}
+
+// PC 빠른 탭
+function dateControl(startSelector, endSelector, period) {
+    // event 객체를 window.event로 대체 (IE 호환)
+    var targetButton = window.event ? window.event.srcElement : event.target;
+    removePeriodActive(findPeriodParent(targetButton, 'date_control').querySelectorAll('button'));
+    targetButton.classList.add('active');
+    setPcPeriodDate(document.querySelector(startSelector), document.querySelector(endSelector), getQuickPeriodStart(period), getPeriodToday());
+}
+
+// 모바일 빠른 탭 / 기간조회 (조회 기간 : .list_search 의 data-start-date, data-end-date)
+function mobileDateControl(el, period) {
+    var listSearch = findPeriodParent(el, 'list_search');
+    removePeriodActive(listSearch.querySelectorAll('.date_control a'));
+    el.classList.add('active');
+    if (period === 'month') {
+        listSearch.classList.add('period_active');
+        setPeriodEndDate(listSearch.querySelector('.date_period'));
+    } else {
+        listSearch.classList.remove('period_active');
+        listSearch.setAttribute('data-start-date', formatListDate(getQuickPeriodStart(period)));
+        listSearch.setAttribute('data-end-date', formatListDate(getPeriodToday()));
+    }
+}
+
+function setPeriodChoices(select, items) {
+    select.choicesInstance.clearStore();
+    select.choicesInstance.setChoices(items, 'value', 'label', true);
+}
+
+// 연도 옵션 (최근 5년)
+function setPeriodYearOptions(period, selectedYear) {
+    var thisYear = new Date().getFullYear();
+    var items = [];
+    for (var year = thisYear; year > thisYear - 5; year--) {
+        items.push({ value: String(year), label: String(year), selected: year === selectedYear });
+    }
+    setPeriodChoices(period.querySelector('.period_year'), items);
+}
+
+// 월 옵션 (올해는 이번 달까지만 노출, selectedMonth 없으면 초기화)
+function setPeriodMonthOptions(period, selectedMonth) {
+    var today = new Date();
+    var year = parseInt(period.querySelector('.period_year').value, 10);
+    var lastMonth = year === today.getFullYear() ? today.getMonth() + 1 : 12;
+    var items = [{ value: '', label: '월', placeholder: true, selected: !selectedMonth }];
+    for (var month = 1; month <= lastMonth; month++) {
+        var value = ('0' + month).slice(-2);
+        items.push({ value: value, label: value, selected: month === selectedMonth });
+    }
+    setPeriodChoices(period.querySelector('.period_month'), items);
+}
+
+// 종료 연월 (시작월 + 5개월 말일, 오늘 이후면 오늘)
+function setPeriodEndDate(period) {
+    var year = parseInt(period.querySelector('.period_year').value, 10);
+    var month = parseInt(period.querySelector('.period_month').value, 10);
+    var endDateEl = period.querySelector('.end_date');
+    var listSearch = findPeriodParent(period, 'list_search');
+    if (!year || !month) {
+        endDateEl.textContent = '-';
+        listSearch.removeAttribute('data-start-date');
+        listSearch.removeAttribute('data-end-date');
+        return;
+    }
+    var today = getPeriodToday();
+    var endDate = new Date(year, month - 1 + 6, 0);
+    if (endDate > today) endDate = today;
+    endDateEl.textContent = endDate.getFullYear() + '.' + ('0' + (endDate.getMonth() + 1)).slice(-2);
+    listSearch.setAttribute('data-start-date', formatListDate(new Date(year, month - 1, 1)));
+    listSearch.setAttribute('data-end-date', formatListDate(endDate));
+}
+
+document.addEventListener('change', function (e) {
+    var target = e.target || e.srcElement;
+    var period = findPeriodParent(target, 'date_period');
+    if (!period) return;
+    if (target.classList.contains('period_year')) {
+        setPeriodMonthOptions(period); // 연도 변경 시 월 초기화
+        setPeriodEndDate(period);
+    } else if (target.classList.contains('period_month')) {
+        setPeriodEndDate(period);
+    }
+});
+
+document.addEventListener('DOMContentLoaded', function () {
+    var periods = document.querySelectorAll('.date_period');
+    for (var i = 0; i < periods.length; i++) {
+        var startDate = getDefaultPeriodStart();
+        setPeriodYearOptions(periods[i], startDate.getFullYear());
+        setPeriodMonthOptions(periods[i], startDate.getMonth() + 1);
+        setPeriodEndDate(periods[i]);
+    }
+});
+
 
 
 // 이미지 미리보기

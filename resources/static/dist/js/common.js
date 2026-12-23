@@ -888,6 +888,7 @@ const applyChoicesToSelect = (element) => {
             itemSelectText: '',
         });
         element.classList.add('choices-applied');
+        element.choicesInstance = choices;
         if (element.getAttribute('product-option')) {
             choicesInstances.set(element.getAttribute('product-option'), choices);
         }
@@ -914,6 +915,14 @@ document.addEventListener('DOMContentLoaded', function () {
 //datepicker
 function initializeDatepicker(element) {
     if (element.dataset.initialized === 'true') return;
+    //리스트 기간조회 시작일 (data-period-end : 종료일 selector)
+    const periodEndSelector = element.getAttribute('data-period-end');
+    const periodEndInput = periodEndSelector ? document.querySelector(periodEndSelector) : null;
+    if (periodEndInput && !element.value) {
+        const defaultStart = getDefaultPeriodStart();
+        element.value = formatListDate(defaultStart);
+        periodEndInput.value = formatListDate(getPcPeriodEnd(defaultStart));
+    }
     const originalValue = element.value;
     let yearRange;
     const yearAttr = element.getAttribute('data-year');
@@ -939,6 +948,10 @@ function initializeDatepicker(element) {
             const day = date.getDate().toString().padStart(2, '0');
             const formattedDate = '' + year + '-' + month + '-' + day + '';
             element.value = formattedDate;
+            if (periodEndInput) {
+                periodEndInput.value = formatListDate(getPcPeriodEnd(date));
+                element.closest('.date_box').querySelectorAll('.date_control button').forEach(btn => btn.classList.remove('active'));
+            }
         },
         showMonthAfterYear: true,
         defaultDate: new Date(originalValue),
@@ -947,7 +960,12 @@ function initializeDatepicker(element) {
     if (yearRange) {
         pickerOptions.yearRange = yearRange;
     }
+    if (periodEndInput) {
+        pickerOptions.minDate = addPeriodMonths(getPeriodToday(), -60);
+        pickerOptions.maxDate = getPeriodToday();
+    }
     const picker = new Pikaday(pickerOptions);
+    element.pikaday = picker;
     element.value = originalValue;
     element.dataset.initialized = 'true';
 }
@@ -1020,34 +1038,144 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 
 
-//리스트 기간설정
-function dateControl(startSelector, endSelector, period) {
-    const buttons = document.querySelectorAll('.date_control button');
-    buttons.forEach(btn => btn.classList.remove('active'));
-    event.target.classList.add('active');
-
-    const endDate = new Date();
-    let startDate = new Date();
+//리스트 기간조회 (주문배송조회, 취소/교환/반품)
+function getPeriodToday() {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return today;
+}
+//개월 수 더하기 (해당 월에 없는 날짜는 말일로 보정)
+function addPeriodMonths(date, months) {
+    const result = new Date(date.getFullYear(), date.getMonth() + months, 1);
+    const lastDay = new Date(result.getFullYear(), result.getMonth() + 1, 0).getDate();
+    result.setDate(Math.min(date.getDate(), lastDay));
+    return result;
+}
+function formatListDate(date) {
+    return date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0');
+}
+//빠른 탭 시작일 (오늘 포함 일 단위)
+function getQuickPeriodStart(period) {
+    const today = getPeriodToday();
+    let startDate = new Date(today);
     switch (period) {
         case '7d':
-            startDate.setDate(endDate.getDate() - 7);
+            startDate.setDate(today.getDate() - 6);
             break;
         case '1m':
-            startDate.setMonth(endDate.getMonth() - 1);
+            startDate = addPeriodMonths(today, -1);
+            startDate.setDate(startDate.getDate() + 1);
             break;
         case '3m':
-            startDate.setMonth(endDate.getMonth() - 3);
+            startDate = addPeriodMonths(today, -3);
+            startDate.setDate(startDate.getDate() + 1);
             break;
     }
-    function formatDate(date) {
-        const year = date.getFullYear();
-        const month = String(date.getMonth() + 1).padStart(2, '0');
-        const day = String(date.getDate()).padStart(2, '0');
-        return `${year}-${month}-${day}`;
-    }
-    document.querySelector(startSelector).value = formatDate(startDate);
-    document.querySelector(endSelector).value = formatDate(endDate);
+    return startDate;
 }
+//기본값 시작일 (이번 달 기준 5개월 전 1일)
+function getDefaultPeriodStart() {
+    const today = getPeriodToday();
+    return new Date(today.getFullYear(), today.getMonth() - 5, 1);
+}
+//PC 종료일 (시작일 + 6개월 - 1일, 오늘 이후면 오늘)
+function getPcPeriodEnd(startDate) {
+    const today = getPeriodToday();
+    const endDate = addPeriodMonths(startDate, 6);
+    endDate.setDate(endDate.getDate() - 1);
+    return endDate > today ? today : endDate;
+}
+function setPcPeriodDate(startInput, endInput, startDate, endDate) {
+    if (startInput.pikaday) startInput.pikaday.setDate(startDate, true);
+    startInput.value = formatListDate(startDate);
+    endInput.value = formatListDate(endDate);
+}
+
+//PC 빠른 탭
+function dateControl(startSelector, endSelector, period) {
+    const target = event.target;
+    target.closest('.date_control').querySelectorAll('button').forEach(btn => btn.classList.remove('active'));
+    target.classList.add('active');
+    setPcPeriodDate(document.querySelector(startSelector), document.querySelector(endSelector), getQuickPeriodStart(period), getPeriodToday());
+}
+
+//모바일 빠른 탭 / 기간조회 (조회 기간 : .list_search 의 data-start-date, data-end-date)
+function mobileDateControl(el, period) {
+    const listSearch = el.closest('.list_search');
+    listSearch.querySelectorAll('.date_control a').forEach(btn => btn.classList.remove('active'));
+    el.classList.add('active');
+    if (period === 'month') {
+        listSearch.classList.add('period_active');
+        setPeriodEndDate(listSearch.querySelector('.date_period'));
+    } else {
+        listSearch.classList.remove('period_active');
+        listSearch.setAttribute('data-start-date', formatListDate(getQuickPeriodStart(period)));
+        listSearch.setAttribute('data-end-date', formatListDate(getPeriodToday()));
+    }
+}
+function setPeriodChoices(select, items) {
+    select.choicesInstance.clearStore();
+    select.choicesInstance.setChoices(items, 'value', 'label', true);
+}
+//연도 옵션 (최근 5년)
+function setPeriodYearOptions(period, selectedYear) {
+    const thisYear = new Date().getFullYear();
+    const items = [];
+    for (let year = thisYear; year > thisYear - 5; year--) {
+        items.push({ value: String(year), label: String(year), selected: year === selectedYear });
+    }
+    setPeriodChoices(period.querySelector('.period_year'), items);
+}
+//월 옵션 (올해는 이번 달까지만 노출, selectedMonth 없으면 초기화)
+function setPeriodMonthOptions(period, selectedMonth) {
+    const today = new Date();
+    const year = parseInt(period.querySelector('.period_year').value, 10);
+    const lastMonth = year === today.getFullYear() ? today.getMonth() + 1 : 12;
+    const items = [{ value: '', label: '월', placeholder: true, selected: !selectedMonth }];
+    for (let month = 1; month <= lastMonth; month++) {
+        const value = String(month).padStart(2, '0');
+        items.push({ value: value, label: value, selected: month === selectedMonth });
+    }
+    setPeriodChoices(period.querySelector('.period_month'), items);
+}
+//종료 연월 (시작월 + 5개월 말일, 오늘 이후면 오늘)
+function setPeriodEndDate(period) {
+    const year = parseInt(period.querySelector('.period_year').value, 10);
+    const month = parseInt(period.querySelector('.period_month').value, 10);
+    const endDateEl = period.querySelector('.end_date');
+    const listSearch = period.closest('.list_search');
+    if (!year || !month) {
+        endDateEl.textContent = '-';
+        listSearch.removeAttribute('data-start-date');
+        listSearch.removeAttribute('data-end-date');
+        return;
+    }
+    const today = getPeriodToday();
+    let endDate = new Date(year, month - 1 + 6, 0);
+    if (endDate > today) endDate = today;
+    endDateEl.textContent = endDate.getFullYear() + '.' + String(endDate.getMonth() + 1).padStart(2, '0');
+    listSearch.setAttribute('data-start-date', formatListDate(new Date(year, month - 1, 1)));
+    listSearch.setAttribute('data-end-date', formatListDate(endDate));
+}
+document.addEventListener('change', function (e) {
+    const period = e.target.closest('.date_period');
+    if (!period) return;
+    if (e.target.classList.contains('period_year')) {
+        setPeriodMonthOptions(period); //연도 변경 시 월 초기화
+        setPeriodEndDate(period);
+    } else if (e.target.classList.contains('period_month')) {
+        setPeriodEndDate(period);
+    }
+});
+document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('.date_period').forEach(period => {
+        const startDate = getDefaultPeriodStart();
+        setPeriodYearOptions(period, startDate.getFullYear());
+        setPeriodMonthOptions(period, startDate.getMonth() + 1);
+        setPeriodEndDate(period);
+    });
+});
+
 
 
 //이미지 미리보기

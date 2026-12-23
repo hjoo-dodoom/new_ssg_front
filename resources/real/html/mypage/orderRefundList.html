@@ -63,7 +63,6 @@
 
 
 <style>
-    .datepicker_custom{background-position: right 1.4rem center;background-repeat: no-repeat;background-image: url('/resources/static/dist/images/common/datepicker.svg');cursor: pointer !important;}
 </style>
 
 <div id="layout" class="sub_layout back_mobile_show title_mobile_show quick_hidden">
@@ -4364,7 +4363,7 @@
                                 <div class="content">
                                     <div class="form_box date_box">
                                         <div class="date_control">
-                                            <button class="active"
+                                            <button
                                                     type="button"
                                                     onclick="dateControl('#date_start', '#date_end', '7d'); fnSetDateType('7d');">
                                                 최근 7일
@@ -4381,16 +4380,16 @@
                                             </button>
                                         </div>
                                         <div class="date_input">
-                                            <!-- 디폴트 7일 세팅해주세요. -->
                                             <div class="input_group">
                                                 <div class="input"><input type="text" id="date_start"
-                                                                          name="searchStartDate" class="datepicker_custom"
-                                                                          value="2025-04-22"
+                                                                          name="searchStartDate" class="datepicker"
+                                                                          data-period-end="#date_end"
+                                                                          value=""
                                                                           placeholder="기간 시작일" readonly></div>
                                                 <span class="dash">-</span>
                                                 <div class="input"><input type="text" id="date_end" name="searchEndDate"
-                                                                          class="datepicker_custom"
-                                                                          value="2025-04-29" readonly
+                                                                          class="datepicker_icon"
+                                                                          value="" readonly
                                                                           placeholder="기간 종료일"></div>
                                             </div>
                                         </div>
@@ -4430,13 +4429,30 @@
                             </div>
                             <!-- //pc용 검색 -->
                             <!-- mobile용 검색  (모바일에서 검색 시 피시 코드도 맞춰서 active datepicker value 값넣어 줘야함) -->
-                            <div class="list_search v_mobile">
+                            <div class="list_search v_mobile period_active">
                                 <div class="date_control">
-                                    <a href="javascript:fnMobileSearch('7d');" class="active">최근
-                                        7일</a>
-                                    <a href="javascript:fnMobileSearch('1m');" >1개월</a>
-                                    <a href="javascript:fnMobileSearch('3m');" >3개월</a>
+                                    <a href="javascript:;" onclick="mobileDateControl(this, '7d'); fnMobileSearch('7d');">최근 7일</a>
+                                    <a href="javascript:;" onclick="mobileDateControl(this, '1m'); fnMobileSearch('1m');">1개월</a>
+                                    <a href="javascript:;" onclick="mobileDateControl(this, '3m'); fnMobileSearch('3m');">3개월</a>
+                                    <a href="javascript:;" class="period active" onclick="mobileDateControl(this, 'month')">기간조회</a>
                                 </div>
+                                <!-- 기간조회 -->
+                                <div class="date_period">
+                                    <div class="period_input">
+                                        <div class="period_select">
+                                            <div class="design_select type1">
+                                                <select name="" id="" class="period_year"></select>
+                                            </div>
+                                            <div class="design_select type1 right">
+                                                <select name="" id="" class="period_month"></select>
+                                            </div>
+                                        </div>
+                                        <span class="tilde">~</span>
+                                        <span class="end_date"></span>
+                                    </div>
+                                    <p class="info_text">시작 연도와 월을 선택하면 6개월이 조회됩니다. (최근 5년 이내)</p>
+                                </div>
+                                <!-- //기간조회 -->
                             </div>
                             <!-- //mobile용 검색 -->
 
@@ -8584,38 +8600,28 @@ function fnSearch() {
 }
 
 function fnMobileSearch(reqDateType) {
-    var endDate = new Date();
-    var startDate = new Date();
-    
-    switch (reqDateType) {
-        case '7d':
-            startDate.setDate(endDate.getDate() - 7);
-            break;
-        case '1m':
-            startDate.setMonth(endDate.getMonth() - 1);
-            break;
-        case '3m':
-            startDate.setMonth(endDate.getMonth() - 3);
-            break;
-    }
+    var startDate = getQuickPeriodStart(reqDateType);
+    var endDate = getPeriodToday();
 
-    $("#date_start").val(fnFormatDate(startDate));
-    $("#date_end").val(fnFormatDate(endDate));
+    // PC 날짜도 동일하게 맞춤
+    setPcPeriodDate(document.querySelector('#date_start'), document.querySelector('#date_end'), startDate, endDate);
 
     fnSetDateType(reqDateType, fnSearch);
 }
 
-function fnFormatDate(date) {
-    var year = date.getFullYear();
-    var month = (date.getMonth() + 1).toString();
-    var day = date.getDate().toString();
-    
-    // 0 패딩 직접 구현
-    month = month.length === 1 ? '0' + month : month;
-    day = day.length === 1 ? '0' + day : day;
-    
-    return year + "-" + month + "-" + day;
-}
+// 날짜 직접 선택 시 날짜 검색조건(빠른 탭) 해제
+$(document).on('change', '#date_start', function () {
+    $("#searchDateType").val('');
+});
+
+// 모바일 기간조회 월 선택 시 자동 조회 (PC 날짜도 동일하게 맞춤)
+$(document).on('change', '.list_search.v_mobile .period_month', function () {
+    if (!this.value) return;
+    var listSearch = $(this).closest('.list_search.v_mobile');
+    $("#date_start").val(listSearch.attr('data-start-date'));
+    $("#date_end").val(listSearch.attr('data-end-date'));
+    fnSetDateType('', fnSearch);
+});
 
 // 날짜 검색조건 설정
 function fnSetDateType(reqType, reqCallback) {
@@ -8819,91 +8825,6 @@ function fnOrderRefundCancelConfirm(isConfirmed, reqOpid) {
     }
 }
 
-// Datepicker 초기화
-function initializeDatepicker(element) {
-    if (element.getAttribute('data-initialized') === 'true') return;
-    
-    var originalValue = element.value;
-    var yearRange;
-    var yearAttr = element.getAttribute('data-year');
-    
-    if (yearAttr) {
-        yearRange = yearAttr.split(',').map(function(year) { 
-            return parseInt(year.trim(), 10); 
-        });
-    }
-
-    var maxDate = new Date();
-    var minDate = new Date();
-    var pickerOptions = {
-        field: element,
-        showDaysInNextAndPreviousMonths: true,
-        enableSelectionDaysInNextAndPreviousMonths: true,
-        format: 'YYYY-MM-DD',
-        i18n: {
-            previousMonth: '이전달',
-            nextMonth: '다음달',
-            months: ['1월', '2월', '3월', '4월', '5월', '6월', '7월', '8월', '9월', '10월', '11월', '12월'],
-            weekdays: ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'],
-            weekdaysShort: ['일', '월', '화', '수', '목', '금', '토']
-        },
-        onSelect: function (date) {
-            var year = date.getFullYear();
-            var month = (date.getMonth() + 1).toString();
-            var day = date.getDate().toString();
-            
-            // 0 패딩 직접 구현
-            month = month.length === 1 ? '0' + month : month;
-            day = day.length === 1 ? '0' + day : day;
-            
-            var formattedDate = year + '-' + month + '-' + day;
-            element.value = formattedDate;
-        },
-        showMonthAfterYear: true,
-        defaultDate: new Date(originalValue),
-        setDefaultDate: true,
-        maxDate: maxDate,
-        minDate: new Date(minDate.setMonth(maxDate.getMonth() - 3))
-    };
-
-    if (yearRange) {
-        pickerOptions.yearRange = yearRange;
-    }
-
-    var picker = new Pikaday(pickerOptions);
-    element.value = originalValue;
-    element.setAttribute('data-initialized', 'true');
-}
-
-document.addEventListener('DOMContentLoaded', function () {
-    var datepickerElements = document.querySelectorAll('.datepicker_custom');
-    for (var i = 0; i < datepickerElements.length; i++) {
-        initializeDatepicker(datepickerElements[i]);
-    }
-
-    var observer2 = new MutationObserver(function(mutations) {
-        for (var i = 0; i < mutations.length; i++) {
-            var mutation = mutations[i];
-            for (var j = 0; j < mutation.addedNodes.length; j++) {
-                var node = mutation.addedNodes[j];
-                if (node.nodeType === Node.ELEMENT_NODE) {
-                    if (node.classList.contains('datepicker_custom')) {
-                        initializeDatepicker(node);
-                    }
-                    var innerDatepickers = node.querySelectorAll('.datepicker_custom');
-                    for (var k = 0; k < innerDatepickers.length; k++) {
-                        initializeDatepicker(innerDatepickers[k]);
-                    }
-                }
-            }
-        }
-    });
-
-    observer2.observe(document.body, {
-        childList: true,
-        subtree: true
-    });
-});
 </script>
 
 <script src="//t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js"></script>

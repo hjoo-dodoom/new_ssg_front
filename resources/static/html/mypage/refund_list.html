@@ -240,16 +240,15 @@
                             <div class="content">
                                 <div class="form_box date_box">
                                     <div class="date_control">
-                                        <button class="active" type="button" onclick="dateControl('#date_start', '#date_end', '7d')">최근 7일</button>
+                                        <button type="button" onclick="dateControl('#date_start', '#date_end', '7d')">최근 7일</button>
                                         <button type="button" onclick="dateControl('#date_start', '#date_end', '1m')">1개월</button>
                                         <button type="button" onclick="dateControl('#date_start', '#date_end', '3m')">3개월</button>
                                     </div>
                                     <div class="date_input">
-                                        <!-- 디폴트 7일 세팅해주세요. -->
                                         <div class="input_group">
-                                            <div class="input"><input type="text" id="date_start" class="datepicker" value="2024-12-12" placeholder="기간 시작일" readonly ></div>
+                                            <div class="input"><input type="text" id="date_start" class="datepicker" data-period-end="#date_end" value="" placeholder="기간 시작일" readonly ></div>
                                             <span class="dash">-</span>
-                                            <div class="input"><input type="text" id="date_end" class="datepicker" value="2024-12-19" readonly placeholder="기간 종료일"></div>
+                                            <div class="input"><input type="text" id="date_end" class="datepicker_icon" value="" readonly placeholder="기간 종료일"></div>
                                         </div>
                                     </div>
                                 </div>
@@ -276,12 +275,30 @@
                         </div>
                         <!-- //pc용 검색 -->
                         <!-- mobile용 검색  (모바일에서 검색 시 피시 코드도 맞춰서 active datepicker value 값넣어 줘야함) -->
-                        <div class="list_search v_mobile">
+                        <div class="list_search v_mobile period_active">
                             <div class="date_control">
-                                <a href="javascript:;" class="active">최근 7일</a>
-                                <a href="javascript:;">1개월</a>
-                                <a href="javascript:;">3개월</a>
+                                <a href="javascript:;" onclick="mobileDateControl(this, '7d')">최근 7일</a>
+                                <a href="javascript:;" onclick="mobileDateControl(this, '1m')">1개월</a>
+                                <a href="javascript:;" onclick="mobileDateControl(this, '3m')">3개월</a>
+                                <a href="javascript:;" class="period active" onclick="mobileDateControl(this, 'month')">기간조회</a>
                             </div>
+                            <!-- 기간조회 -->
+                            <div class="date_period">
+                                <div class="period_input">
+                                    <div class="period_select">
+                                        <div class="design_select type1">
+                                            <select name="" id="" class="period_year"></select>
+                                        </div>
+                                        <div class="design_select type1 right">
+                                            <select name="" id="" class="period_month"></select>
+                                        </div>
+                                    </div>
+                                    <span class="tilde">~</span>
+                                    <span class="end_date"></span>
+                                </div>
+                                <p class="info_text">시작 연도와 월을 선택하면 6개월이 조회됩니다. (최근 5년 이내)</p>
+                            </div>
+                            <!-- //기간조회 -->
                         </div>
                         <!-- //mobile용 검색 -->
 
