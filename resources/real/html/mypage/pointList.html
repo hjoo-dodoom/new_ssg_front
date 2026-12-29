@@ -4290,7 +4290,7 @@ function fn_partnerMallPage(idx, ptncode) {
 
                     <div class="mypage_content">
                         <h2 class="mypage_title">포인트</h2>
-                        <div class="info_gbox_wrap">
+                        <div class="info_gbox_wrap point_info">
                             <div class="info_gbox">
                                 <div class="item">
                                     <div class="tit">
@@ -4318,14 +4318,16 @@ function fn_partnerMallPage(idx, ptncode) {
                                 </div>
                             </div>
 
-                            <div class="history_table">
+                            <div class="history_table point_table">
                                 <div class="table">
                                     <table>
                                         <colgroup>
-                                            <col style="width:12rem;">
-                                            <col style="width:10rem;">
+                                            <col style="width:11rem;">
+                                            <col style="width:7rem;">
                                             <col>
-                                            <col style="width:12rem;">
+                                            <col style="width:10rem;">
+                                            <col style="width:10rem;">
+                                            <col style="width:11rem;">
                                         </colgroup>
                                         <thead>
                                         <tr>
@@ -4333,6 +4335,8 @@ function fn_partnerMallPage(idx, ptncode) {
                                             <th>구분</th>
                                             <th>내용</th>
                                             <th>포인트</th>
+                                            <th>잔여포인트</th>
+                                            <th>유효일자</th>
                                         </tr>
                                         </thead>
                                         <tbody>
@@ -4340,7 +4344,7 @@ function fn_partnerMallPage(idx, ptncode) {
                                             
                                             
                                                 <tr>
-                                                    <td colspan="4" class="list_empty">
+                                                    <td colspan="6" class="list_empty">
                                                         <div class="empty">내역이 없습니다.</div>
                                                     </td>
                                                 </tr>

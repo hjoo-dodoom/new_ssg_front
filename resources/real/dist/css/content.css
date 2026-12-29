@@ -2788,6 +2788,9 @@ td .check_agree p{margin-top:2rem;}
     .info_gbox .item .tit{font-size:1.3rem;-webkit-box-flex:1;-ms-flex:1 1 auto;flex:1 1 auto;text-align: left;-webkit-box-pack: start;-ms-flex-pack: start;justify-content: start;}
     .info_gbox .item .tit svg{width:1.6rem;}
     .info_gbox .item .cnt{margin-top:0;font-size:1.8rem;text-align: right;margin-left: auto;white-space: nowrap;}
+    .info_gbox_wrap.point_info{margin-bottom:2.9rem;}
+    .info_gbox_wrap.point_info .info_gbox{padding:1.6rem 1.5rem;}
+    .info_gbox_wrap.point_info .info_gbox .item + .item{margin-top:0.7rem;}
     .info_lbox .item{padding:1.8rem 0;}
     .info_lbox .item .tit{font-size:1.3rem;}
     .info_lbox .item .cnt{font-size:1.5rem;}
@@ -2829,6 +2832,16 @@ td .check_agree p{margin-top:2rem;}
     .history_table .table table tbody .value{text-align: right;margin-left:auto;}
     .history_table .table table tbody .tr_red td{color:#F22C2D;}
     .history_table .table table tbody .tr_red .date{color:#000;}
+    .history_table.point_table .table table tr{align-items: center;padding:2rem 0 1.9rem;}
+    .history_table.point_table .table table tbody td{line-height:1.2;margin-bottom:0;}
+    .history_table.point_table .table table tbody .content{margin:1.14rem 0 1rem;}
+    .history_table.point_table .table table tbody .date,
+    .history_table.point_table .table table tbody .mb_line{font-size:1.3rem;}
+    .history_table.point_table .table table tbody .remain{display: none;}
+    .history_table.point_table .table table tbody .expire{order:1;color:#666;font-size:1.3rem;}
+    .history_table.point_table .table table tbody .expire span:before{content:"~";}
+    .history_table.point_table .table table tbody .expire span:after{content:"까지";}
+    .history_table.point_table .table table tbody .value{order:2;font-size:1.6rem;}
 }
 
 .default_table{}

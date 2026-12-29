@@ -235,7 +235,7 @@
                     <div class="mypage_content">
                         <h2 class="mypage_title">포인트</h2>
 
-                        <div class="info_gbox_wrap">
+                        <div class="info_gbox_wrap point_info">
                             <div class="info_gbox">
                                 <div class="item">
                                     <div class="tit">
@@ -263,14 +263,16 @@
                                 </div>
                             </div>
 
-                            <div class="history_table">
+                            <div class="history_table point_table">
                                 <div class="table">
                                     <table>
                                         <colgroup>
-                                            <col style="width:12rem;">
-                                            <col style="width:10rem;">
+                                            <col style="width:11rem;">
+                                            <col style="width:7rem;">
                                             <col>
-                                            <col style="width:12rem;">
+                                            <col style="width:10rem;">
+                                            <col style="width:10rem;">
+                                            <col style="width:11rem;">
                                         </colgroup>
                                         <thead>
                                             <tr>
@@ -278,44 +280,72 @@
                                                 <th>구분</th>
                                                 <th>내용</th>
                                                 <th>포인트</th>
+                                                <th>잔여포인트</th>
+                                                <th>유효일자</th>
                                             </tr>
                                         </thead>
                                         <tbody>
                                             <!-- 한페이지 7개 -->
                                             <tr>
-                                                <td colspan="4" class="list_empty">
+                                                <td colspan="6" class="list_empty">
                                                     <div class="empty">내역이 없습니다.</div>
                                                 </td>
                                             </tr>
-                                            <tr>
-                                                <td class="date">2025-01-15</td>
-                                                <td class="mb_line"><em>사용</em></td>
-                                                <td class="content">[위더스]자색양파즙 100ml Ⅹ 90포</td>
-                                                <td class="value"><strong>-100,000</strong></td>
-                                            </tr>
-                                            <tr>
-                                                <td class="date">2025-01-15</td>
-                                                <td class="mb_line"><em>지급</em></td>
-                                                <td class="content">지급사유가 표기됩니다. (11/1~11/30)</td>
-                                                <td class="value"><strong>+100,000</strong></td>
-                                            </tr>
                                             <tr class="tr_red">
-                                                <td class="date">2025-01-15</td>
+                                                <td class="date">2025-03-11</td>
                                                 <td class="mb_line"><em>소멸</em></td>
                                                 <td class="content">[유효기간 만료] 포인트 소멸</td>
                                                 <td class="value"><strong>-100,000</strong></td>
+                                                <td class="remain"></td>
+                                                <td class="expire"></td>
                                             </tr>
                                             <tr class="tr_red">
-                                                <td class="date">2025-01-15</td>
-                                                <td class="mb_line"><em>차감</em></td>
-                                                <td class="content">차감사유가 표기됩니다.</td>
-                                                <td class="value"><strong>-100,000</strong></td>
-                                            </tr>
-                                            <tr class="tr_red">
-                                                <td class="date">2025-01-15</td>
+                                                <td class="date">2025-03-11</td>
                                                 <td class="mb_line"><em>환불</em></td>
                                                 <td class="content">[위더스]자색양파즙 100ml Ⅹ 90포</td>
-                                                <td class="value"><strong>-100,000</strong></td>
+                                                <td class="value"><strong>-31,700</strong></td>
+                                                <td class="remain"></td>
+                                                <td class="expire"></td>
+                                            </tr>
+                                            <tr>
+                                                <td class="date">2025-03-11</td>
+                                                <td class="mb_line"><em>사용</em></td>
+                                                <td class="content">[위더스]자색양파즙 100ml Ⅹ 90포</td>
+                                                <td class="value"><strong>-31,700</strong></td>
+                                                <td class="remain"></td>
+                                                <td class="expire"><span>2025-03-01</span></td>
+                                            </tr>
+                                            <tr>
+                                                <td class="date">2025-03-11</td>
+                                                <td class="mb_line"><em>사용</em></td>
+                                                <td class="content">[선물포인트] user_id</td>
+                                                <td class="value"><strong>-10,000</strong></td>
+                                                <td class="remain"></td>
+                                                <td class="expire"><span>2025-03-01</span></td>
+                                            </tr>
+                                            <tr>
+                                                <td class="date">2025-03-11</td>
+                                                <td class="mb_line"><em>지급</em></td>
+                                                <td class="content">지급사유가 표기됩니다. (11/1~11/30)</td>
+                                                <td class="value"><strong>+50,000</strong></td>
+                                                <td class="remain">50,000</td>
+                                                <td class="expire"><span>2025-03-01</span></td>
+                                            </tr>
+                                            <tr class="tr_red">
+                                                <td class="date">2025-03-11</td>
+                                                <td class="mb_line"><em>차감</em></td>
+                                                <td class="content">차감사유가 표기됩니다.</td>
+                                                <td class="value"><strong>-50,000</strong></td>
+                                                <td class="remain"></td>
+                                                <td class="expire"></td>
+                                            </tr>
+                                            <tr>
+                                                <td class="date">2025-03-11</td>
+                                                <td class="mb_line"><em>지급</em></td>
+                                                <td class="content">[받은포인트] user_id (11/1~11/30)</td>
+                                                <td class="value"><strong>+10,000</strong></td>
+                                                <td class="remain">10,000</td>
+                                                <td class="expire"><span>2025-03-01</span></td>
                                             </tr>
                                         </tbody>
                                     </table>
